@@ -23,6 +23,8 @@ fun AppRow(
     apps: List<TvApp>,
     onAppClick: (TvApp) -> Unit,
     onAppFocus: () -> Unit = {},
+    onAppLongClick: (TvApp) -> Unit = {},
+    favoritePackages: Set<String> = emptySet(),
     modifier: Modifier = Modifier
 ) {
     if (apps.isEmpty()) return
@@ -35,7 +37,6 @@ fun AppRow(
             color = TextPrimary,
             modifier = Modifier.padding(start = 48.dp, bottom = 12.dp)
         )
-
         LazyRow(
             contentPadding = PaddingValues(horizontal = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
@@ -44,7 +45,9 @@ fun AppRow(
                 AppCard(
                     app = app,
                     onClick = { onAppClick(app) },
-                    onFocus = onAppFocus
+                    onFocus = onAppFocus,
+                    onLongClick = { onAppLongClick(app) },
+                    isFavorite = favoritePackages.contains(app.packageName)
                 )
             }
         }
