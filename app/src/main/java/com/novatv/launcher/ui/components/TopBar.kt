@@ -18,6 +18,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Color
 import androidx.tv.material3.Border
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
@@ -60,18 +61,34 @@ fun TopBar(
         horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(
-                text = "NOVA",
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = TextPrimary
-            )
-            Text(
-                text = "TV LAUNCHER",
-                style = MaterialTheme.typography.labelSmall,
-                color = AccentBlue
-            )
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
+            androidx.tv.material3.Surface(
+                onClick = {},
+                modifier = androidx.compose.ui.Modifier,
+                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(14.dp)),
+                colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF183B43), focusedContainerColor = Color(0xFF183B43))
+            ) {
+                Text(
+                    text = "N",
+                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = AccentBlue
+                )
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(1.dp)) {
+                Text(
+                    text = "NOVA",
+                    style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.Black,
+                    color = TextPrimary
+                )
+                Text(
+                    text = "ORBIT  /  TV EXPERIENCE",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = AccentBlue
+                )
+            }
         }
 
         Row(
@@ -96,7 +113,7 @@ fun TopBar(
                 )
             ) {
                 Text(
-                    text = if (soundsEnabled) "♪  SES AÇIK" else "♪  SES KAPALI",
+                    text = if (soundsEnabled) "♫  SES AÇIK" else "♫  SES KAPALI",
                     modifier = androidx.compose.ui.Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.SemiBold,
@@ -110,8 +127,8 @@ fun TopBar(
             ) {
                 Text(
                     text = currentTime,
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Medium,
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
                     color = TextPrimary
                 )
                 Text(
