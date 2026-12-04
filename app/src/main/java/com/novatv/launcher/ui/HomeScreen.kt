@@ -37,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -180,7 +181,7 @@ fun HomeScreen(refreshTrigger: Int = 0) {
     Box(modifier = Modifier.fillMaxSize()) {
         if (wallpaperBitmap != null && !wallpaperUriString.isNullOrBlank()) {
             Image(
-                bitmap = wallpaperBitmap!!,
+                bitmap = wallpaperBitmap!!.asImageBitmap(),
                 contentDescription = null,
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
