@@ -1,8 +1,14 @@
 package com.novatv.launcher.ui
 
 import android.content.Context
+import android.content.Intent
 import android.util.Log
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.net.Uri
 import androidx.compose.foundation.background
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -34,7 +40,10 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import androidx.compose.foundation.Image
 import androidx.tv.material3.Border
 import androidx.compose.foundation.BorderStroke
@@ -48,6 +57,7 @@ import com.novatv.launcher.data.orderAppsByPackagePriority
 import com.novatv.launcher.data.TvApp
 import com.novatv.launcher.ui.components.AppRow
 import com.novatv.launcher.ui.components.TopBar
+import com.novatv.launcher.ui.SettingsPanel
 import com.novatv.launcher.ui.theme.AccentBlue
 import com.novatv.launcher.ui.theme.BackgroundDark
 import com.novatv.launcher.ui.theme.CardDark
@@ -80,6 +90,36 @@ fun HomeScreen(refreshTrigger: Int = 0) {
     }
     var soundsEnabled by remember(preferences) {
         mutableStateOf(preferences.getBoolean("navigation_sounds_enabled", true))
+    }
+    var backgroundColor by remember(preferences) {
+        mutableIntStateOf(preferences.getInt("background_color", 0xFF080B14.toInt()))
+    }
+    var wallpaperUriString by remember(preferences) {
+        mutableStateOf(preferences.getString("wallpaper_uri", null))
+    }
+    var wallpaperBitmap by remember { mutableStateOf<Bitmap?>(null) }
+    val wallpaperPicker = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            runCatching {
+                context.contentResolver.takePersistableUriPermission(
+                    uri,
+                    Intent.FLAG_GRANT_READ_URI_PERMISSION
+                )
+            }
+            wallpaperUriString = uri.toString()
+            preferences.edit().putString("wallpaper_uri", wallpaperUriString).apply()
+        }
+    }
+    LaunchedEffect(wallpaperUriString) {
+        wallpaperBitmap = if (wallpaperUriString.isNullOrBlank()) null else withContext(Dispatchers.IO) {
+            runCatching {
+                context.contentResolver.openInputStream(Uri.parse(wallpaperUriString!!))?.use {
+                    BitmapFactory.decodeStream(it)
+                }
+            }.getOrNull()
+        }
     }
     val uiSounds = remember(context.applicationContext) {
         UiSoundEffects(context.applicationContext)
@@ -140,11 +180,25 @@ fun HomeScreen(refreshTrigger: Int = 0) {
         uiSounds.playActivation(enabled = soundsEnabled)
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(Brush.verticalGradient(colors = listOf(Color(0xFF101A2B), Color(0xFF0B101B), BackgroundDark)))
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        if (wallpaperBitmap != null && !wallpaperUriString.isNullOrBlank()) {
+            Image(
+                bitmap = wallpaperBitmap!!,
+                contentDescription = null,
+                modifier = Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop
+            )
+            Box(modifier = Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.62f)))
+        } else {
+            Box(
+                modifier = Modifier.fillMaxSize().background(
+                    Brush.verticalGradient(
+                        colors = listOf(Color(backgroundColor), Color(backgroundColor).copy(alpha = 0.84f), BackgroundDark)
+                    )
+                )
+            )
+        }
+        Column(modifier = Modifier.fillMaxSize()) {
         TopBar(
             soundsEnabled = soundsEnabled,
             onToggleSounds = {
@@ -170,6 +224,9 @@ fun HomeScreen(refreshTrigger: Int = 0) {
                 uiSounds.onFocusEntered(enabled = soundsEnabled)
             }
             NavigationChip("UYGULAMALAR", selectedTab == "apps", { selectedTab = "apps" }) {
+                uiSounds.onFocusEntered(enabled = soundsEnabled)
+            }
+            NavigationChip("⚙  AYARLAR", selectedTab == "settings", { selectedTab = "settings" }) {
                 uiSounds.onFocusEntered(enabled = soundsEnabled)
             }
             Spacer(modifier = Modifier.weight(1f))
@@ -198,7 +255,40 @@ fun HomeScreen(refreshTrigger: Int = 0) {
                 }
             }
 
-            if (isLoading) {
+            if (selectedTab == "settings") {
+                item(key = "settings-panel") {
+                    SettingsPanel(
+                        backgroundColor = backgroundColor,
+                        wallpaperSelected = wallpaperBitmap != null && !wallpaperUriString.isNullOrBlank(),
+                        soundsEnabled = soundsEnabled,
+                        onSelectColor = { color ->
+                            backgroundColor = color
+                            preferences.edit().putInt("background_color", color).apply()
+                            wallpaperUriString = null
+                            wallpaperBitmap = null
+                            preferences.edit().remove("wallpaper_uri").apply()
+                        },
+                        onChooseWallpaper = { wallpaperPicker.launch(arrayOf("image/*")) },
+                        onClearWallpaper = {
+                            wallpaperUriString = null
+                            wallpaperBitmap = null
+                            preferences.edit().remove("wallpaper_uri").apply()
+                        },
+                        onToggleSounds = {
+                            val nextValue = !soundsEnabled
+                            soundsEnabled = nextValue
+                            preferences.edit().putBoolean("navigation_sounds_enabled", nextValue).apply()
+                            if (nextValue) uiSounds.playActivation(enabled = true)
+                        },
+                        onOpenBrowserSettings = {
+                            val intent = Intent(Settings.ACTION_MANAGE_DEFAULT_APPS_SETTINGS)
+                            runCatching { context.startActivity(intent) }.onFailure {
+                                runCatching { context.startActivity(Intent(Settings.ACTION_SETTINGS)) }
+                            }
+                        }
+                    )
+                }
+            } else if (isLoading) {
                 item(key = "loading") { StatusMessage(text = "Uygulamalar hazırlanıyor…") }
             } else if (loadFailed || apps.isEmpty()) {
                 item(key = "empty") {
@@ -294,6 +384,7 @@ fun HomeScreen(refreshTrigger: Int = 0) {
                 }
             }
         }
+        }
     }
 }
 
@@ -307,7 +398,7 @@ private fun NavigationChip(
 ) {
     Surface(
         onClick = onClick,
-        modifier = Modifier,
+        modifier = Modifier.onFocusChanged { state -> if (state.isFocused) onFocus() },
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = if (selected) Color(0xFF183B3B) else CardDark,
