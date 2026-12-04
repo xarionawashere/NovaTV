@@ -114,11 +114,7 @@ fun HomeScreen(refreshTrigger: Int = 0) {
     }
     LaunchedEffect(wallpaperUriString) {
         wallpaperBitmap = if (wallpaperUriString.isNullOrBlank()) null else withContext(Dispatchers.IO) {
-            runCatching {
-                context.contentResolver.openInputStream(Uri.parse(wallpaperUriString!!))?.use {
-                    BitmapFactory.decodeStream(it)
-                }
-            }.getOrNull()
+            runCatching { loadWallpaperBitmap(context, Uri.parse(wallpaperUriString!!)) }.getOrNull()
         }
     }
     val uiSounds = remember(context.applicationContext) {
@@ -557,4 +553,22 @@ private fun EmptyState(message: String, onRetry: () -> Unit) {
             }
         }
     }
+}
+
+
+/** Decode user wallpapers at a bounded size to avoid exhausting memory on older TVs. */
+private fun loadWallpaperBitmap(context: Context, uri: Uri): Bitmap? {
+    val resolver = context.contentResolver
+    val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+    resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, bounds) }
+    if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+    val options = BitmapFactory.Options().apply {
+        inSampleSize = 1
+        while (bounds.outWidth / inSampleSize > 1920 || bounds.outHeight / inSampleSize > 1080) {
+            inSampleSize *= 2
+        }
+        inPreferredConfig = Bitmap.Config.RGB_565
+    }
+    return resolver.openInputStream(uri)?.use { BitmapFactory.decodeStream(it, null, options) }
 }
