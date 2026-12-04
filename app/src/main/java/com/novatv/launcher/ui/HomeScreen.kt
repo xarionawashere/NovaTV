@@ -143,7 +143,7 @@ fun HomeScreen(refreshTrigger: Int = 0) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Brush.verticalGradient(colors = listOf(Color(0xFF111722), BackgroundDark)))
+            .background(Brush.verticalGradient(colors = listOf(Color(0xFF101A2B), Color(0xFF0B101B), BackgroundDark)))
     ) {
         TopBar(
             soundsEnabled = soundsEnabled,
@@ -310,12 +310,12 @@ private fun NavigationChip(
         modifier = Modifier,
         shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(50)),
         colors = ClickableSurfaceDefaults.colors(
-            containerColor = if (selected) Color(0xFF19344B) else CardDark,
-            focusedContainerColor = CardFocused
+            containerColor = if (selected) Color(0xFF183B3B) else CardDark,
+            focusedContainerColor = Color(0xFF2C4557)
         ),
         border = ClickableSurfaceDefaults.border(
             focusedBorder = Border(
-                border = BorderStroke(1.dp, AccentBlue),
+                border = BorderStroke(2.dp, AccentBlue),
                 shape = RoundedCornerShape(50)
             )
         )
@@ -341,112 +341,78 @@ private fun HeroPanel(
     onFocus: () -> Unit
 ) {
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 48.dp)
-            .heightIn(min = 190.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF193752), Color(0xFF18222F), Color(0xFF171922))
-                )
-            )
-            .padding(horizontal = 28.dp, vertical = 22.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp)
+            .heightIn(min = 218.dp).clip(RoundedCornerShape(28.dp))
+            .background(Brush.horizontalGradient(colors = listOf(
+                Color(0xFF174A50), Color(0xFF21344D), Color(0xFF25243E), Color(0xFF171B2A)
+            )))
+            .padding(horizontal = 30.dp, vertical = 24.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(24.dp)
+        horizontalArrangement = Arrangement.spacedBy(28.dp)
     ) {
         Box(
-            modifier = Modifier.size(116.dp).clip(RoundedCornerShape(24.dp))
-                .background(Color(0xFF0E1722)),
+            modifier = Modifier.size(132.dp).clip(RoundedCornerShape(30.dp))
+                .background(Brush.linearGradient(colors = listOf(
+                    Color(0xFF254E5D), Color(0xFF18273B), Color(0xFF302B51)
+                ))),
             contentAlignment = Alignment.Center
         ) {
             if (app?.icon != null) {
-                Image(
-                    bitmap = app.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(76.dp),
-                    contentScale = ContentScale.Fit
-                )
+                Image(bitmap = app.icon, contentDescription = null, modifier = Modifier.size(82.dp), contentScale = ContentScale.Fit)
             } else {
-                Text("N", style = MaterialTheme.typography.displayMedium, color = AccentBlue, fontWeight = FontWeight.Bold)
+                Text("N", style = MaterialTheme.typography.displayLarge, color = AccentBlue, fontWeight = FontWeight.Bold)
+            }
+            Box(modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 10.dp)
+                .size(width = 34.dp, height = 4.dp).clip(RoundedCornerShape(50)).background(AccentBlue))
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            Text("N O V A   /   YOUR TV, REIMAGINED", style = MaterialTheme.typography.labelMedium, color = AccentBlue, fontWeight = FontWeight.Bold)
+            Text(
+                text = when { isLoading -> "Alan hazırlanıyor."; app != null -> "Bu akşam ne izliyoruz?"; else -> "Ekran senin evrenin." },
+                style = MaterialTheme.typography.headlineLarge, color = TextPrimary, fontWeight = FontWeight.Bold,
+                maxLines = 1, overflow = TextOverflow.Ellipsis
+            )
+            Text(
+                text = when {
+                    isLoading -> "Uygulamaların senin için düzenleniyor."
+                    app != null -> "Kaldığın yerden devam et veya yeni bir şey keşfet.  •  $appCount uygulama"
+                    else -> "Uygulamalarını keşfet ve kendi ana ekranını oluştur."
+                },
+                style = MaterialTheme.typography.bodyMedium, color = Color(0xFFC1CDDE),
+                maxLines = 2, overflow = TextOverflow.Ellipsis
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    onClick = onLaunch, modifier = Modifier,
+                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(13.dp)),
+                    colors = ClickableSurfaceDefaults.colors(containerColor = AccentBlue, focusedContainerColor = Color(0xFFC2FFE9)),
+                    border = ClickableSurfaceDefaults.border(focusedBorder = Border(
+                        border = BorderStroke(2.dp, Color.White), shape = RoundedCornerShape(13.dp)
+                    ))
+                ) {
+                    Text(
+                        text = if (app == null) "BAŞLAYALIM  ↗" else "▶   ${app.name} AÇ",
+                        modifier = Modifier.padding(horizontal = 20.dp, vertical = 13.dp),
+                        style = MaterialTheme.typography.labelLarge, color = Color(0xFF07171B),
+                        fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis
+                    )
+                }
+                Surface(
+                    onClick = onExplore, modifier = Modifier,
+                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(13.dp)),
+                    colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF2B354B), focusedContainerColor = Color(0xFF354A61)),
+                    border = ClickableSurfaceDefaults.border(focusedBorder = Border(
+                        border = BorderStroke(1.dp, AccentBlue), shape = RoundedCornerShape(13.dp)
+                    ))
+                ) {
+                    Text("KOLEKSİYONU AÇ", modifier = Modifier.padding(horizontal = 18.dp, vertical = 13.dp),
+                        style = MaterialTheme.typography.labelMedium, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+                }
             }
         }
-        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
-            Text(
-                text = "NOVA  /  TV EXPERIENCE",
-                style = MaterialTheme.typography.labelMedium,
-                color = AccentBlue,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = when {
-                    isLoading -> "Ekranın hazırlanıyor"
-                    app != null -> "Her şey tek yerde."
-                    else -> "Ekran senin."
-                },
-                style = MaterialTheme.typography.headlineMedium,
-                color = TextPrimary,
-                fontWeight = FontWeight.SemiBold
-            )
-            Text(
-                text = when {
-                    isLoading -> "Uygulamaların taranıyor…"
-                    app != null -> "Öne çıkan: ${app.name}  ·  ${appCount} uygulama keşfedildi"
-                    else -> "Uygulamalarını keşfet, favorilerini düzenle."
-                },
-                style = MaterialTheme.typography.bodyMedium,
-                color = TextSecondary,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis
-            )
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                Surface(
-                    onClick = onLaunch,
-                    modifier = Modifier,
-                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-                    colors = ClickableSurfaceDefaults.colors(
-                        containerColor = AccentBlue,
-                        focusedContainerColor = Color(0xFF8BD7FF)
-                    ),
-                    border = ClickableSurfaceDefaults.border(
-                        focusedBorder = Border(
-                            border = BorderStroke(2.dp, Color.White),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    )
-                ) {
-                    Text(
-                        text = if (app == null) "BAŞLAYALIM" else "▶  ${app.name} AÇ",
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.labelLarge,
-                        color = Color(0xFF07121C),
-                        fontWeight = FontWeight.Bold
-                    )
-                }
-                Surface(
-                    onClick = onExplore,
-                    modifier = Modifier,
-                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
-                    colors = ClickableSurfaceDefaults.colors(
-                        containerColor = Color(0xFF263341),
-                        focusedContainerColor = CardFocused
-                    ),
-                    border = ClickableSurfaceDefaults.border(
-                        focusedBorder = Border(
-                            border = BorderStroke(1.dp, AccentBlue),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                    )
-                ) {
-                    Text(
-                        text = "UYGULAMALARI KEŞFET",
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TextPrimary,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
+        Column(modifier = Modifier.padding(start = 4.dp), horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text("N° 01", color = Color(0xFF8EA5C0), style = MaterialTheme.typography.labelSmall)
+            Text("NOVA", color = Color(0xFF435B78), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Black)
         }
     }
 }
