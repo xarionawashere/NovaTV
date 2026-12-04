@@ -76,7 +76,7 @@ fun AppCard(
             focusedContainerColor = Color(0xFF24243A)
         ),
         border = ClickableSurfaceDefaults.border(
-            border = Border(BorderStroke(1.dp, Color(0xFF30334A)), RoundedCornerShape(22.dp)),
+            border = Border(border = BorderStroke(1.dp, Color(0xFF30334A)), shape = RoundedCornerShape(22.dp)),
             focusedBorder = Border(
                 border = BorderStroke(2.dp, AccentBlue),
                 shape = RoundedCornerShape(22.dp)
@@ -125,7 +125,7 @@ fun AppCard(
                 }
                 Text(
                     text = app.name,
-                    modifier = Modifier.padding(top = 10.dp, horizontal = 3.dp),
+                    modifier = Modifier.padding(start = 3.dp, top = 10.dp, end = 3.dp),
                     style = MaterialTheme.typography.labelLarge,
                     color = if (isFocused) TextPrimary else TextSecondary,
                     fontWeight = if (isFocused) FontWeight.SemiBold else FontWeight.Medium,
