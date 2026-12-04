@@ -3,6 +3,7 @@ package com.novatv.launcher.ui.components
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsFocusedAsState
@@ -120,17 +121,14 @@ fun AppCard(
                 }
             }
             if (isFavorite) {
-                Surface(
-                    modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
-                    shape = RoundedCornerShape(50),
-                    colors = ClickableSurfaceDefaults.colors(
-                        containerColor = CardFocused,
-                        focusedContainerColor = CardFocused
-                    )
+                Box(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(7.dp)
+                        .clip(RoundedCornerShape(50))
+                        .background(CardFocused)
+                        .padding(horizontal = 6.dp, vertical = 2.dp)
                 ) {
                     Text(
                         text = "★",
-                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
                         color = AccentBlue,
                         style = MaterialTheme.typography.labelSmall
                     )
