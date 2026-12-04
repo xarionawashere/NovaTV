@@ -1,6 +1,7 @@
 package com.novatv.launcher.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -15,6 +16,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -62,15 +64,14 @@ fun TopBar(
         verticalAlignment = Alignment.CenterVertically
     ) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(13.dp)) {
-            androidx.tv.material3.Surface(
-                onClick = {},
-                modifier = androidx.compose.ui.Modifier,
-                shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(14.dp)),
-                colors = ClickableSurfaceDefaults.colors(containerColor = Color(0xFF183B43), focusedContainerColor = Color(0xFF183B43))
+            androidx.compose.foundation.layout.Box(
+                modifier = androidx.compose.ui.Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(Color(0xFF183B43))
+                    .padding(horizontal = 15.dp, vertical = 8.dp)
             ) {
                 Text(
                     text = "N",
-                    modifier = androidx.compose.ui.Modifier.padding(horizontal = 15.dp, vertical = 8.dp),
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Black,
                     color = AccentBlue
