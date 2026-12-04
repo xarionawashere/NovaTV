@@ -2,13 +2,14 @@ package com.novatv.launcher.ui.theme
 
 import androidx.compose.ui.graphics.Color
 
-val BackgroundDark = Color(0xFF0B0B0F)
-val SurfaceDark = Color(0xFF14141A)
-val CardDark = Color(0xFF1C1C28)
-val CardFocused = Color(0xFF2A2A3A)
+// Nova's new visual identity: deep-space surfaces with a luminous mint signal.
+val BackgroundDark = Color(0xFF080B14)
+val SurfaceDark = Color(0xFF101625)
+val CardDark = Color(0xFF171F30)
+val CardFocused = Color(0xFF24334B)
 
-val AccentBlue = Color(0xFF4FC3F7)
-val AccentBlueDark = Color(0xFF0288D1)
+val AccentBlue = Color(0xFF83F3D0)
+val AccentBlueDark = Color(0xFF37B89B)
 
-val TextPrimary = Color(0xFFFFFFFF)
-val TextSecondary = Color(0xFFB0B0B0)
+val TextPrimary = Color(0xFFF4F7FF)
+val TextSecondary = Color(0xFFA4B4CC)
