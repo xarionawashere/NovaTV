@@ -4,11 +4,12 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.items
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import androidx.tv.foundation.lazy.list.TvLazyRow
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Text
@@ -35,18 +36,16 @@ fun AppRow(
             modifier = Modifier.padding(start = 48.dp, bottom = 12.dp)
         )
 
-        TvLazyRow(
+        LazyRow(
             contentPadding = PaddingValues(horizontal = 48.dp),
             horizontalArrangement = Arrangement.spacedBy(14.dp)
         ) {
-            apps.forEach { app ->
-                item(key = app.packageName) {
-                    AppCard(
-                        app = app,
-                        onClick = { onAppClick(app) },
-                        onFocus = onAppFocus
-                    )
-                }
+            items(items = apps, key = { app -> app.packageName }) { app ->
+                AppCard(
+                    app = app,
+                    onClick = { onAppClick(app) },
+                    onFocus = onAppFocus
+                )
             }
         }
     }
