@@ -1,18 +1,22 @@
 package com.novatv.launcher.ui
 
+import android.content.Context
+import android.util.Log
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.shape.RoundedCornerShape
-import android.content.Context
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -26,12 +30,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.platform.LocalContext
-import android.util.Log
-import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.Image
+import androidx.tv.material3.Border
+import androidx.compose.foundation.BorderStroke
 import androidx.tv.material3.ClickableSurfaceDefaults
 import androidx.tv.material3.ExperimentalTvMaterial3Api
 import androidx.tv.material3.MaterialTheme
@@ -61,6 +67,10 @@ private val quickAccessPackages = listOf(
     "com.android.vending"
 )
 
+private const val PREF_FAVORITES = "favorite_packages"
+private const val PREF_RECENTS = "recent_packages"
+private const val MAX_RECENTS = 8
+
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
 fun HomeScreen(refreshTrigger: Int = 0) {
@@ -82,6 +92,16 @@ fun HomeScreen(refreshTrigger: Int = 0) {
     var isLoading by remember { mutableStateOf(true) }
     var loadFailed by remember { mutableStateOf(false) }
     var retryTrigger by remember { mutableIntStateOf(0) }
+    var selectedTab by remember { mutableStateOf("home") }
+    var favoritePackages by remember {
+        mutableStateOf(preferences.getStringSet(PREF_FAVORITES, emptySet())?.toSet() ?: emptySet())
+    }
+    var recentPackages by remember {
+        mutableStateOf(
+            preferences.getString(PREF_RECENTS, "")
+                .orEmpty().split("|").filter { it.isNotBlank() }.distinct().take(MAX_RECENTS)
+        )
+    }
 
     LaunchedEffect(refreshTrigger, retryTrigger) {
         isLoading = true
@@ -93,28 +113,44 @@ fun HomeScreen(refreshTrigger: Int = 0) {
         isLoading = false
     }
 
-    val quickAccess = remember(apps) {
-        orderAppsByPackagePriority(apps, quickAccessPackages)
+    val quickAccess = remember(apps) { orderAppsByPackagePriority(apps, quickAccessPackages) }
+    val appsByPackage = remember(apps) { apps.associateBy { it.packageName } }
+    val favorites = remember(apps, favoritePackages) {
+        apps.filter { favoritePackages.contains(it.packageName) }
+            .sortedBy { it.name.lowercase(java.util.Locale.getDefault()) }
+    }
+    val recents = remember(apps, recentPackages) { recentPackages.mapNotNull { appsByPackage[it] } }
+    val featuredApp = quickAccess.firstOrNull() ?: apps.firstOrNull()
+
+    fun launchAndRemember(app: TvApp) {
+        recentPackages = (listOf(app.packageName) + recentPackages.filterNot { it == app.packageName })
+            .take(MAX_RECENTS)
+        preferences.edit().putString(PREF_RECENTS, recentPackages.joinToString("|")).apply()
+        uiSounds.playActivation(enabled = soundsEnabled)
+        context.launchApp(app.packageName)
+    }
+
+    fun toggleFavorite(app: TvApp) {
+        favoritePackages = if (favoritePackages.contains(app.packageName)) {
+            favoritePackages - app.packageName
+        } else {
+            favoritePackages + app.packageName
+        }
+        preferences.edit().putStringSet(PREF_FAVORITES, favoritePackages).apply()
+        uiSounds.playActivation(enabled = soundsEnabled)
     }
 
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF111722), BackgroundDark)
-                )
-            )
+            .background(Brush.verticalGradient(colors = listOf(Color(0xFF111722), BackgroundDark)))
     ) {
         TopBar(
             soundsEnabled = soundsEnabled,
             onToggleSounds = {
                 val nextValue = !soundsEnabled
                 soundsEnabled = nextValue
-                preferences.edit()
-                    .putBoolean("navigation_sounds_enabled", nextValue)
-                    .apply()
-                // Give quiet confirmation only when the user turns sound feedback on.
+                preferences.edit().putBoolean("navigation_sounds_enabled", nextValue).apply()
                 if (nextValue) uiSounds.playActivation(enabled = true)
             },
             onFocusableControlFocused = {
@@ -122,58 +158,292 @@ fun HomeScreen(refreshTrigger: Int = 0) {
             }
         )
 
+        Row(
+            modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp).padding(bottom = 12.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            NavigationChip("KEŞFET", selectedTab == "home", { selectedTab = "home" }) {
+                uiSounds.onFocusEntered(enabled = soundsEnabled)
+            }
+            NavigationChip("FAVORİLER", selectedTab == "favorites", { selectedTab = "favorites" }) {
+                uiSounds.onFocusEntered(enabled = soundsEnabled)
+            }
+            NavigationChip("UYGULAMALAR", selectedTab == "apps", { selectedTab = "apps" }) {
+                uiSounds.onFocusEntered(enabled = soundsEnabled)
+            }
+            Spacer(modifier = Modifier.weight(1f))
+            Text(
+                text = if (isLoading) "HAZIRLANIYOR" else "${apps.size} UYGULAMA",
+                style = MaterialTheme.typography.labelSmall,
+                color = TextSecondary
+            )
+        }
+
         LazyColumn(
             modifier = Modifier.weight(1f),
-            contentPadding = PaddingValues(bottom = 28.dp),
+            contentPadding = PaddingValues(bottom = 32.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            item(key = "intro") {
-                IntroPanel(appCount = apps.size, isLoading = isLoading)
+            if (selectedTab == "home") {
+                item(key = "hero") {
+                    HeroPanel(
+                        app = featuredApp,
+                        appCount = apps.size,
+                        isLoading = isLoading,
+                        onLaunch = { featuredApp?.let { launchAndRemember(it) } },
+                        onExplore = { selectedTab = "apps" },
+                        onFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) }
+                    )
+                }
             }
 
             if (isLoading) {
-                item(key = "loading") {
-                    StatusMessage(text = "Uygulamalar taranıyor…")
-                }
+                item(key = "loading") { StatusMessage(text = "Uygulamalar hazırlanıyor…") }
             } else if (loadFailed || apps.isEmpty()) {
                 item(key = "empty") {
                     EmptyState(
-                        message = if (loadFailed) {
-                            "Uygulamalar yüklenemedi. Yeniden taramayı deneyin."
-                        } else {
-                            "Başlatılabilir uygulama bulunamadı."
-                        },
+                        message = if (loadFailed) "Uygulamalar yüklenemedi. Yeniden taramayı deneyin."
+                        else "Başlatılabilir uygulama bulunamadı.",
                         onRetry = { retryTrigger++ }
                     )
                 }
             } else {
-                if (quickAccess.isNotEmpty()) {
-                    item(key = "quick-access") {
-                        AppRow(
-                            title = "Hızlı Erişim",
-                            apps = quickAccess,
-                            onAppClick = { app ->
-                                uiSounds.playActivation(enabled = soundsEnabled)
-                                context.launchApp(app.packageName)
-                            },
-                            onAppFocus = {
-                                uiSounds.onFocusEntered(enabled = soundsEnabled)
+                when (selectedTab) {
+                    "favorites" -> {
+                        if (favorites.isEmpty()) {
+                            item(key = "favorites-empty") {
+                                InfoPanel(
+                                    title = "Favori alanın henüz boş",
+                                    message = "Bir uygulama kartının üzerinde kumandanın OK tuşuna uzun basarak favorilerine ekle."
+                                )
                             }
-                        )
+                        } else {
+                            item(key = "favorites-row") {
+                                AppRow(
+                                    title = "Favorilerin",
+                                    apps = favorites,
+                                    onAppClick = ::launchAndRemember,
+                                    onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                    onAppLongClick = ::toggleFavorite,
+                                    favoritePackages = favoritePackages
+                                )
+                            }
+                        }
+                    }
+                    "apps" -> {
+                        item(key = "all-apps") {
+                            AppRow(
+                                title = "Tüm uygulamalar · ${apps.size}",
+                                apps = apps,
+                                onAppClick = ::launchAndRemember,
+                                onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                onAppLongClick = ::toggleFavorite,
+                                favoritePackages = favoritePackages
+                            )
+                        }
+                    }
+                    else -> {
+                        if (favorites.isNotEmpty()) {
+                            item(key = "favorites-row") {
+                                AppRow(
+                                    title = "★  Favoriler",
+                                    apps = favorites,
+                                    onAppClick = ::launchAndRemember,
+                                    onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                    onAppLongClick = ::toggleFavorite,
+                                    favoritePackages = favoritePackages
+                                )
+                            }
+                        }
+                        if (recents.isNotEmpty()) {
+                            item(key = "recent-row") {
+                                AppRow(
+                                    title = "Son açılanlar",
+                                    apps = recents,
+                                    onAppClick = ::launchAndRemember,
+                                    onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                    onAppLongClick = ::toggleFavorite,
+                                    favoritePackages = favoritePackages
+                                )
+                            }
+                        }
+                        if (quickAccess.isNotEmpty()) {
+                            item(key = "quick-access") {
+                                AppRow(
+                                    title = "Hızlı erişim",
+                                    apps = quickAccess,
+                                    onAppClick = ::launchAndRemember,
+                                    onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                    onAppLongClick = ::toggleFavorite,
+                                    favoritePackages = favoritePackages
+                                )
+                            }
+                        }
+                        item(key = "all-apps") {
+                            AppRow(
+                                title = "Tüm uygulamalar · ${apps.size}",
+                                apps = apps,
+                                onAppClick = ::launchAndRemember,
+                                onAppFocus = { uiSounds.onFocusEntered(enabled = soundsEnabled) },
+                                onAppLongClick = ::toggleFavorite,
+                                favoritePackages = favoritePackages
+                            )
+                        }
                     }
                 }
+            }
+        }
+    }
+}
 
-                item(key = "all-apps") {
-                    AppRow(
-                        title = "Tüm Uygulamalar · ${apps.size}",
-                        apps = apps,
-                        onAppClick = { app ->
-                            uiSounds.playActivation(enabled = soundsEnabled)
-                            context.launchApp(app.packageName)
-                        },
-                        onAppFocus = {
-                            uiSounds.onFocusEntered(enabled = soundsEnabled)
-                        }
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun NavigationChip(
+    label: String,
+    selected: Boolean,
+    onClick: () -> Unit,
+    onFocus: () -> Unit
+) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier,
+        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(50)),
+        colors = ClickableSurfaceDefaults.colors(
+            containerColor = if (selected) Color(0xFF19344B) else CardDark,
+            focusedContainerColor = CardFocused
+        ),
+        border = ClickableSurfaceDefaults.border(
+            focusedBorder = Border(
+                border = BorderStroke(1.dp, AccentBlue),
+                shape = RoundedCornerShape(50)
+            )
+        )
+    ) {
+        Text(
+            text = label,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 10.dp),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) AccentBlue else TextSecondary,
+            fontWeight = FontWeight.SemiBold
+        )
+    }
+}
+
+@OptIn(ExperimentalTvMaterial3Api::class)
+@Composable
+private fun HeroPanel(
+    app: TvApp?,
+    appCount: Int,
+    isLoading: Boolean,
+    onLaunch: () -> Unit,
+    onExplore: () -> Unit,
+    onFocus: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 48.dp)
+            .heightIn(min = 190.dp)
+            .clip(RoundedCornerShape(24.dp))
+            .background(
+                Brush.horizontalGradient(
+                    colors = listOf(Color(0xFF193752), Color(0xFF18222F), Color(0xFF171922))
+                )
+            )
+            .padding(horizontal = 28.dp, vertical = 22.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(24.dp)
+    ) {
+        Box(
+            modifier = Modifier.size(116.dp).clip(RoundedCornerShape(24.dp))
+                .background(Color(0xFF0E1722)),
+            contentAlignment = Alignment.Center
+        ) {
+            if (app?.icon != null) {
+                Image(
+                    bitmap = app.icon,
+                    contentDescription = null,
+                    modifier = Modifier.size(76.dp),
+                    contentScale = ContentScale.Fit
+                )
+            } else {
+                Text("N", style = MaterialTheme.typography.displayMedium, color = AccentBlue, fontWeight = FontWeight.Bold)
+            }
+        }
+        Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(7.dp)) {
+            Text(
+                text = "NOVA  /  TV EXPERIENCE",
+                style = MaterialTheme.typography.labelMedium,
+                color = AccentBlue,
+                fontWeight = FontWeight.Bold
+            )
+            Text(
+                text = when {
+                    isLoading -> "Ekranın hazırlanıyor"
+                    app != null -> "Her şey tek yerde."
+                    else -> "Ekran senin."
+                },
+                style = MaterialTheme.typography.headlineMedium,
+                color = TextPrimary,
+                fontWeight = FontWeight.SemiBold
+            )
+            Text(
+                text = when {
+                    isLoading -> "Uygulamaların taranıyor…"
+                    app != null -> "Öne çıkan: ${app.name}  ·  ${appCount} uygulama keşfedildi"
+                    else -> "Uygulamalarını keşfet, favorilerini düzenle."
+                },
+                style = MaterialTheme.typography.bodyMedium,
+                color = TextSecondary,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                Surface(
+                    onClick = onLaunch,
+                    modifier = Modifier,
+                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = AccentBlue,
+                        focusedContainerColor = Color(0xFF8BD7FF)
+                    ),
+                    border = ClickableSurfaceDefaults.border(
+                        focusedBorder = Border(
+                            border = BorderStroke(2.dp, Color.White),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    )
+                ) {
+                    Text(
+                        text = if (app == null) "BAŞLAYALIM" else "▶  ${app.name} AÇ",
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = Color(0xFF07121C),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+                Surface(
+                    onClick = onExplore,
+                    modifier = Modifier,
+                    shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(12.dp)),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = Color(0xFF263341),
+                        focusedContainerColor = CardFocused
+                    ),
+                    border = ClickableSurfaceDefaults.border(
+                        focusedBorder = Border(
+                            border = BorderStroke(1.dp, AccentBlue),
+                            shape = RoundedCornerShape(12.dp)
+                        )
+                    )
+                ) {
+                    Text(
+                        text = "UYGULAMALARI KEŞFET",
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = TextPrimary,
+                        fontWeight = FontWeight.SemiBold
                     )
                 }
             }
@@ -183,42 +453,16 @@ fun HomeScreen(refreshTrigger: Int = 0) {
 
 @OptIn(ExperimentalTvMaterial3Api::class)
 @Composable
-private fun IntroPanel(appCount: Int, isLoading: Boolean) {
+private fun InfoPanel(title: String, message: String) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 48.dp)
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.horizontalGradient(
-                    colors = listOf(Color(0xFF182A3D), Color(0xFF151820), Color(0xFF14141B))
-                )
-            )
-            .heightIn(min = 108.dp)
-            .padding(horizontal = 24.dp, vertical = 18.dp),
-        verticalArrangement = Arrangement.Center
+            .background(CardDark)
+            .padding(24.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        Text(
-            text = "SİNEMATİK · SADE · HIZLI",
-            style = MaterialTheme.typography.labelMedium,
-            color = AccentBlue,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(5.dp))
-        Text(
-            text = "Ekran senin.",
-            style = MaterialTheme.typography.headlineSmall,
-            color = TextPrimary,
-            fontWeight = FontWeight.SemiBold
-        )
-        Spacer(modifier = Modifier.height(3.dp))
-        Text(
-            text = if (isLoading) "Uygulamalar hazırlanıyor…" else "$appCount uygulama hazır · Kumandayla keşfet",
-            style = MaterialTheme.typography.bodySmall,
-            color = TextSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
-        )
+        Text(title, style = MaterialTheme.typography.titleLarge, color = TextPrimary, fontWeight = FontWeight.SemiBold)
+        Text(message, style = MaterialTheme.typography.bodyMedium, color = TextSecondary)
     }
 }
 
@@ -237,22 +481,14 @@ private fun StatusMessage(text: String) {
 @Composable
 private fun EmptyState(message: String, onRetry: () -> Unit) {
     Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 48.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 48.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
         horizontalAlignment = Alignment.Start
     ) {
-        Text(
-            text = message,
-            style = MaterialTheme.typography.bodyLarge,
-            color = TextSecondary
-        )
+        Text(text = message, style = MaterialTheme.typography.bodyLarge, color = TextSecondary)
         Surface(
             onClick = onRetry,
-            modifier = Modifier
-                .height(48.dp)
-                .fillMaxWidth(0.32f),
+            modifier = Modifier.height(48.dp).fillMaxWidth(0.32f),
             shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(10.dp)),
             colors = ClickableSurfaceDefaults.colors(
                 containerColor = CardDark,
@@ -260,11 +496,7 @@ private fun EmptyState(message: String, onRetry: () -> Unit) {
             )
         ) {
             Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                Text(
-                    text = "Yeniden tara",
-                    style = MaterialTheme.typography.labelLarge,
-                    color = TextPrimary
-                )
+                Text("Yeniden tara", style = MaterialTheme.typography.labelLarge, color = TextPrimary)
             }
         }
     }
