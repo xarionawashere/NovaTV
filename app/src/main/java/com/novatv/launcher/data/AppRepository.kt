@@ -70,7 +70,12 @@ object AppRepository {
                 ""
             }.ifBlank { packageName.substringAfterLast('.') }
 
-            val lastUpdateTime = activityInfo.applicationInfo?.lastUpdateTime ?: 0L
+            val lastUpdateTime = try {
+                @Suppress("DEPRECATION")
+                packageManager.getPackageInfo(packageName, 0).lastUpdateTime
+            } catch (_: Exception) {
+                0L
+            }
             val cachedIcon = iconCache[packageName]?.takeIf { it.lastUpdateTime == lastUpdateTime }
             val icon = cachedIcon?.bitmap ?: try {
                 resolveInfo.loadIcon(packageManager)
