@@ -46,12 +46,12 @@ fun AppCard(
     app: TvApp,
     onClick: () -> Unit,
     onFocus: () -> Unit = {},
+    onLongClick: () -> Unit = {},
+    isFavorite: Boolean = false,
     modifier: Modifier = Modifier
 ) {
     val interactionSource = remember(app.packageName) { MutableInteractionSource() }
     val isFocused by interactionSource.collectIsFocusedAsState()
-
-    // Keep focus feedback subtle; no blur, glow, or large moving surfaces.
     val scale by animateFloatAsState(
         targetValue = if (isFocused) 1.025f else 1f,
         animationSpec = tween(durationMillis = 100),
@@ -60,14 +60,14 @@ fun AppCard(
 
     Surface(
         onClick = onClick,
+        onLongClick = onLongClick,
+        onLongClickLabel = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
         modifier = modifier
             .width(154.dp)
-            .height(124.dp)
-            .onFocusChanged { focusState ->
-                if (focusState.isFocused) onFocus()
-            }
+            .height(132.dp)
+            .onFocusChanged { state -> if (state.isFocused) onFocus() }
             .scale(scale),
-        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(14.dp)),
+        shape = ClickableSurfaceDefaults.shape(shape = RoundedCornerShape(16.dp)),
         colors = ClickableSurfaceDefaults.colors(
             containerColor = CardDark,
             focusedContainerColor = CardFocused
@@ -75,50 +75,66 @@ fun AppCard(
         border = ClickableSurfaceDefaults.border(
             focusedBorder = Border(
                 border = BorderStroke(2.dp, AccentBlue),
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(16.dp)
             )
         ),
         interactionSource = interactionSource
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 9.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center
-        ) {
-            if (app.icon != null) {
-                Image(
-                    bitmap = app.icon,
-                    contentDescription = null,
-                    modifier = Modifier.size(44.dp),
-                    contentScale = ContentScale.Fit
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .size(44.dp)
-                        .padding(4.dp),
-                    contentAlignment = Alignment.Center
-                ) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 9.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
+            ) {
+                if (app.icon != null) {
+                    Image(
+                        bitmap = app.icon,
+                        contentDescription = null,
+                        modifier = Modifier.size(46.dp),
+                        contentScale = ContentScale.Fit
+                    )
+                } else {
+                    Box(
+                        modifier = Modifier.size(46.dp).padding(4.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text(
+                            text = app.name.firstOrNull()?.uppercase() ?: "?",
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = AccentBlue,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Box(modifier = Modifier.padding(top = 9.dp)) {
                     Text(
-                        text = app.name.firstOrNull()?.uppercase() ?: "?",
-                        style = MaterialTheme.typography.headlineSmall,
-                        color = AccentBlue,
-                        fontWeight = FontWeight.SemiBold
+                        text = app.name,
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isFocused) TextPrimary else TextSecondary,
+                        textAlign = TextAlign.Center,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
             }
-
-            Box(modifier = Modifier.padding(top = 8.dp)) {
-                Text(
-                    text = app.name,
-                    style = MaterialTheme.typography.labelLarge,
-                    color = if (isFocused) TextPrimary else TextSecondary,
-                    textAlign = TextAlign.Center,
-                    maxLines = 2,
-                    overflow = TextOverflow.Ellipsis
-                )
+            if (isFavorite) {
+                Surface(
+                    modifier = Modifier.align(Alignment.TopEnd).padding(7.dp),
+                    shape = RoundedCornerShape(50),
+                    colors = ClickableSurfaceDefaults.colors(
+                        containerColor = CardFocused,
+                        focusedContainerColor = CardFocused
+                    )
+                ) {
+                    Text(
+                        text = "★",
+                        modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
+                        color = AccentBlue,
+                        style = MaterialTheme.typography.labelSmall
+                    )
+                }
             }
         }
     }
