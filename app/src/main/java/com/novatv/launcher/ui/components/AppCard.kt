@@ -62,7 +62,6 @@ fun AppCard(
     Surface(
         onClick = onClick,
         onLongClick = onLongClick,
-        onLongClickLabel = if (isFavorite) "Favorilerden çıkar" else "Favorilere ekle",
         modifier = modifier
             .width(154.dp)
             .height(132.dp)
